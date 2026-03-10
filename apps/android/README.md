@@ -1,3 +1,4 @@
+
 # Android App
 
 Native Android app scaffold with module boundaries aligned to iOS feature flows:
@@ -31,6 +32,20 @@ Examples:
 ./gradlew :app:assembleOnDeviceDebug
 ./gradlew :app:assembleRemoteOnlyDebug
 ```
+
+## Remote Host Flow
+
+The Android app now connects to remote Codex sessions through the native macOS host app, not SSH.
+
+- Discovery looks for host bridge servers on LAN / Bonjour / Tailscale.
+- Manual remote connect defaults to port `4222`.
+- Remote host authorization uses:
+  - `POST /v1/challenge`
+  - signed device handshake with a persistent Android Ed25519 identity
+  - bearer-authenticated websocket upgrade to `/ws`
+- First-time device approval happens on the macOS host app via `Allow` / `Block`.
+- If the host requires approval, Android waits and retries automatically for a short window instead of failing immediately.
+- When sending on an existing sidebar session, Android now resumes that exact remote thread before retrying turns if needed.
 
 Open in Android Studio (macOS):
 

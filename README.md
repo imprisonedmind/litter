@@ -20,10 +20,11 @@
 
 - `apps/ios`: iOS app (`LitterRemote` and `Litter` schemes)
 - `apps/android`: Android app
-  - `app`: Compose UI shell, app state, server manager, SSH/auth flows
+  - `app`: Compose UI shell, app state, server manager, host-bridge flows
   - `core/bridge`: native bridge bootstrapping and core RPC client
   - `core/network`: discovery services (Bonjour/Tailscale/LAN probing)
   - `docs/qa-matrix.md`: Android parity QA matrix
+- `apps/macos`: macOS menu bar host bridge app
 - `shared/rust-bridge/codex-bridge`: shared Rust bridge crate
 - `shared/third_party/codex`: upstream Codex submodule
 - `patches/codex`: local Codex patch set
@@ -57,46 +58,38 @@ Bootstrap them locally before building:
   brew install xcodegen
   ```
 
-## Connect Your Mac to Litter Over SSH
+## Connect Your Mac to Litter With The Host App
 
-Use this flow to make Codex sessions from your Mac visible in the iOS/Android app.
+Use this flow to make Codex sessions from your Mac visible in the iOS/Android app without SSH.
 
-1) Enable SSH on the Mac.
-
-- Preferred (UI): `System Settings` -> `General` -> `Sharing` -> enable `Remote Login`.
-- CLI option:
-  ```bash
-  sudo systemsetup -setremotelogin on
-  sudo systemsetup -getremotelogin
-  ```
-- If you get `setremotelogin: Turning Remote Login on or off requires Full Disk Access privileges`, grant Full Disk Access to your terminal app in:
-  `System Settings` -> `Privacy & Security` -> `Full Disk Access`, then fully restart terminal and retry.
-
-2) Verify SSH and Codex binaries from a non-interactive SSH shell.
+1. Build and run the macOS host app.
 
 ```bash
-ssh <mac-user>@<mac-host-or-ip> 'echo ok'
-ssh <mac-user>@<mac-host-or-ip> 'command -v codex || command -v codex-app-server'
+cd apps/macos
+xcodegen generate --spec project.yml
+/usr/bin/xcodebuild -project LitterHost.xcodeproj -scheme LitterHost -destination 'platform=macOS' build
+open /Users/$USER/Library/Developer/Xcode/DerivedData/LitterHost-*/Build/Products/Debug/LitterHost.app
 ```
 
-If the second command prints nothing, install Codex and/or fix shell PATH startup files (`.zprofile`, `.zshrc`, `.profile`).
+Or open [apps/macos/LitterHost.xcodeproj](/Users/lukestembp/Workspaces/tools/litter/apps/macos/LitterHost.xcodeproj) in Xcode and run the `LitterHost` scheme on `My Mac`.
 
-3) Connect from the Litter app.
+2. Turn `Hosting On` on in the menu bar app.
 
-- Keep phone and Mac on the same LAN (or same Tailnet if using Tailscale).
-- In Discovery:
-  - If host shows `codex running`, tap to connect directly.
-  - If host shows `SSH`, tap and enter SSH credentials; Litter will start remote server via SSH and connect.
+The host app launches a local Codex server itself. Make sure `codex` or `codex-app-server` is installed and on `PATH`.
 
-4) Fallback: run app-server manually on Mac and add server manually in app.
+3. Connect from iOS or Android.
 
-```bash
-codex app-server --listen ws://0.0.0.0:8390
-```
+- Keep phone and Mac on the same LAN or the same Tailnet.
+- In Discovery, tap the discovered host bridge entry, or manually enter the Mac IP and port `4222`.
+- The first connection attempt will trigger an allow/block prompt in the macOS menu bar app.
 
-Then in app choose `Add Server` and enter `<mac-ip>` + `8390`.
+4. Approve the device once.
 
-5) Session visibility note.
+- `Allow` permanently trusts that mobile install.
+- `Block` permanently denies that mobile install.
+- Devices are identified by a persistent mobile Ed25519 keypair and stored on the host by fingerprint.
+
+5. Session visibility note.
 
 Thread/session listing is `cwd`-scoped. If expected sessions are missing, choose the same working directory used when those sessions were created.
 
@@ -176,13 +169,13 @@ Rebuild and reopen Android project:
 Build Android flavors:
 
 ```bash
-gradle -p apps/android :app:assembleOnDeviceDebug :app:assembleRemoteOnlyDebug
+./apps/android/gradlew :app:assembleOnDeviceDebug :app:assembleRemoteOnlyDebug
 ```
 
 Run Android unit tests:
 
 ```bash
-gradle -p apps/android :app:testOnDeviceDebugUnitTest :app:testRemoteOnlyDebugUnitTest
+./apps/android/gradlew :app:testOnDeviceDebugUnitTest :app:testRemoteOnlyDebugUnitTest
 ```
 
 Start emulator and install on-device debug build:
@@ -243,6 +236,8 @@ Notes:
 ## Important paths
 
 - `apps/ios/project.yml`: source of truth for Xcode project/schemes
+- `apps/macos/project.yml`: source of truth for macOS host app project
+- `apps/macos/Sources/LitterHostApp/`: macOS menu bar host bridge
 - `shared/rust-bridge/codex-bridge/`: Rust staticlib wrapper exposing `codex_start_server`/`codex_stop_server`
 - `shared/third_party/codex/`: upstream Codex source (submodule)
 - `patches/codex/ios-exec-hook.patch`: iOS-specific hook patch applied to submodule
