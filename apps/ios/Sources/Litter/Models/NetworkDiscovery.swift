@@ -125,7 +125,7 @@ final class NetworkDiscovery: ObservableObject {
 
             await withTaskGroup(of: [DiscoveryCandidate].self) { group in
                 group.addTask { await Self.discoverBonjourCandidates(timeout: bonjourTimeout) }
-                group.addTask { await Self.discoverTailscaleSSHCandidates(timeout: tailscaleTimeout) }
+                group.addTask { await Self.discoverTailscaleCandidates(timeout: tailscaleTimeout) }
                 group.addTask {
                     await Self.discoverLocalSubnetCodexCandidates(
                         localIPv4: localIPv4,
@@ -397,12 +397,6 @@ final class NetworkDiscovery: ObservableObject {
         await withTaskGroup(of: CandidateReachability?.self) { group in
             for candidate in candidates {
                 group.addTask {
-                    let hasSSH = await isPortOpen(
-                        host: candidate.ip,
-                        port: 22,
-                        timeout: timeout,
-                        attempts: attempts
-                    )
                     var codexPort: UInt16?
                     if let hint = candidate.codexPortHint {
                         if await isPortOpen(
@@ -444,7 +438,7 @@ final class NetworkDiscovery: ObservableObject {
 
                     // Bonjour records are already service-level signals; keep them even when probes flake.
                     let includeOnBonjourSignal = candidate.source == .bonjour
-                    guard hasSSH || codexPort != nil || includeOnBonjourSignal else {
+                    guard codexPort != nil || includeOnBonjourSignal else {
                         return nil
                     }
                     return CandidateReachability(candidate: candidate, codexPort: codexPort)
@@ -462,17 +456,12 @@ final class NetworkDiscovery: ObservableObject {
     }
 
     private static func discoverBonjourCandidates(timeout: TimeInterval) async -> [DiscoveryCandidate] {
-        async let ssh = discoverBonjourCandidates(
-            serviceType: "_ssh._tcp.",
-            timeout: timeout,
-            codexService: false
-        )
         async let codex = discoverBonjourCandidates(
             serviceType: "_codex._tcp.",
             timeout: timeout,
             codexService: true
         )
-        return mergeCandidates(Array((await ssh) + (await codex)), excluding: nil)
+        return mergeCandidates(Array(await codex), excluding: nil)
     }
 
     private static func discoverBonjourCandidates(
@@ -484,7 +473,7 @@ final class NetworkDiscovery: ObservableObject {
         return await browser.discover(timeout: timeout)
     }
 
-    nonisolated private static func discoverTailscaleSSHCandidates(timeout: TimeInterval) async -> [DiscoveryCandidate] {
+    nonisolated private static func discoverTailscaleCandidates(timeout: TimeInterval) async -> [DiscoveryCandidate] {
         guard let url = URL(string: "http://100.100.100.100/localapi/v0/status") else {
             return []
         }

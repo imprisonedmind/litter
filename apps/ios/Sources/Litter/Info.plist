@@ -34,10 +34,9 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_codex._tcp</string>
-		<string>_ssh._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Codex discovers coding agents and SSH servers on your local network.</string>
+	<string>Codex discovers Litter host apps on your local network.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>BerkeleyMono-Regular.otf</string>

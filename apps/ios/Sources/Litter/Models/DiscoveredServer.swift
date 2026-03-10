@@ -36,7 +36,6 @@ struct DiscoveredServer: Identifiable, Hashable {
     let source: ServerSource
     let hasCodexServer: Bool
     let wakeMAC: String?
-    let sshPortForwardingEnabled: Bool
 
     init(
         id: String,
@@ -45,8 +44,7 @@ struct DiscoveredServer: Identifiable, Hashable {
         port: UInt16?,
         source: ServerSource,
         hasCodexServer: Bool,
-        wakeMAC: String? = nil,
-        sshPortForwardingEnabled: Bool = false
+        wakeMAC: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -55,7 +53,6 @@ struct DiscoveredServer: Identifiable, Hashable {
         self.source = source
         self.hasCodexServer = hasCodexServer
         self.wakeMAC = Self.normalizeWakeMAC(wakeMAC)
-        self.sshPortForwardingEnabled = sshPortForwardingEnabled
     }
 
     var connectionTarget: ConnectionTarget? {

@@ -14,7 +14,7 @@ actor JSONRPCClient {
     private var requestHandlers: [(String, String, Data) -> Void] = []
     private var onDisconnect: (() -> Void)?
 
-    func connect(url: URL) async throws {
+    func connect(url: URL, headers: [String: String] = [:]) async throws {
         guard url.scheme == "ws", let host = url.host else {
             throw URLError(.unsupportedURL)
         }
@@ -29,7 +29,7 @@ actor JSONRPCClient {
 
         do {
             try await waitUntilReady(conn)
-            try await performHandshake(on: conn, url: url)
+            try await performHandshake(on: conn, url: url, headers: headers)
         } catch {
             conn.cancel()
             connection = nil
@@ -136,20 +136,24 @@ actor JSONRPCClient {
         }
     }
 
-    private func performHandshake(on conn: NWConnection, url: URL) async throws {
+    private func performHandshake(on conn: NWConnection, url: URL, headers: [String: String]) async throws {
         let key = randomWebSocketKey()
         let path = websocketPath(from: url)
         let hostHeader = url.port.map { "\(url.host ?? ""):\($0)" } ?? (url.host ?? "")
-        let request = [
+        let headerLines = headers
+            .sorted(by: { $0.key.localizedCaseInsensitiveCompare($1.key) == .orderedAscending })
+            .map { "\($0.key): \($0.value)" }
+        let request = ([
             "GET \(path) HTTP/1.1",
             "Host: \(hostHeader)",
             "Upgrade: websocket",
             "Connection: Upgrade",
             "Sec-WebSocket-Key: \(key)",
             "Sec-WebSocket-Version: 13",
+        ] + headerLines + [
             "",
             ""
-        ].joined(separator: "\r\n")
+        ]).joined(separator: "\r\n")
         try await sendRaw(Data(request.utf8), on: conn)
 
         var headerBytes = Data()

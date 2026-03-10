@@ -18,6 +18,7 @@ final class ServerConnection: ObservableObject, Identifiable {
     @Published var modelsLoaded = false
 
     let client = JSONRPCClient()
+    private let hostAuthorizationClient = HostAuthorizationClient()
     private var serverURL: URL?
     private var pendingLoginId: String?
 
@@ -59,9 +60,6 @@ final class ServerConnection: ObservableObject, Identifiable {
                 }
                 serverURL = url
                 connectionPhase = "remote-url"
-            case .sshThenRemote:
-                connectionPhase = "sshThenRemote-not-supported"
-                return
             }
             guard serverURL != nil else {
                 connectionPhase = "no-url"
@@ -478,6 +476,9 @@ final class ServerConnection: ObservableObject, Identifiable {
                 )
                 return
             } catch {
+                if shouldStopRetryingAfterAuthorizationFailure(error) {
+                    throw error
+                }
                 lastError = error
             }
         }
@@ -508,10 +509,14 @@ final class ServerConnection: ObservableObject, Identifiable {
         initializeTimeout: Duration,
         attemptTimeout: Duration
     ) async throws {
+        let authorizedConnection = try await prepareConnection(for: url)
         try await withThrowingTaskGroup(of: Void.self) { group in
             group.addTask {
                 await MainActor.run { self.connectionPhase = "client-connect" }
-                try await self.client.connect(url: url)
+                try await self.client.connect(
+                    url: authorizedConnection.url,
+                    headers: authorizedConnection.headers
+                )
                 await MainActor.run { self.connectionPhase = "initialize" }
                 try await self.sendInitialize(timeout: initializeTimeout)
                 await MainActor.run { self.connectionPhase = "initialized" }
@@ -522,6 +527,33 @@ final class ServerConnection: ObservableObject, Identifiable {
             }
             _ = try await group.next()!
             group.cancelAll()
+        }
+    }
+
+    private func prepareConnection(for url: URL) async throws -> AuthorizedConnection {
+        switch target {
+        case .remote:
+            await MainActor.run { self.connectionPhase = "host-auth" }
+            let authorization = try await hostAuthorizationClient.authorize(serverURL: url)
+            await MainActor.run { self.connectionPhase = "host-auth-ready" }
+            return AuthorizedConnection(
+                url: authorization.websocketURL,
+                headers: authorization.headers
+            )
+        default:
+            return AuthorizedConnection(url: url, headers: [:])
+        }
+    }
+
+    private func shouldStopRetryingAfterAuthorizationFailure(_ error: Error) -> Bool {
+        guard let authorizationError = error as? HostAuthorizationError else {
+            return false
+        }
+        switch authorizationError {
+        case .blocked, .pendingApproval, .invalidHandshake:
+            return true
+        case .invalidServerURL, .invalidResponse:
+            return false
         }
     }
 
@@ -580,5 +612,10 @@ final class ServerConnection: ObservableObject, Identifiable {
             return (try? JSONSerialization.data(withJSONObject: params)) ?? data
         }
         return data
+    }
+
+    private struct AuthorizedConnection {
+        let url: URL
+        let headers: [String: String]
     }
 }

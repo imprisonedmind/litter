@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger
 // The core bridge module has a separate websocket client for on-device bridge bootstrap only.
 internal class BridgeRpcTransport(
     private val url: String,
+    private val headers: Map<String, String> = emptyMap(),
     private val onNotification: (method: String, params: JSONObject?) -> Unit,
     private val onServerRequest: ((requestId: String, method: String, params: JSONObject?) -> ServerRequestHandlingResult)? = null,
 ) : Closeable {
@@ -299,15 +300,7 @@ internal class BridgeRpcTransport(
         random.nextBytes(keyBytes)
         val key = Base64.getEncoder().encodeToString(keyBytes)
         val hostHeader = if (port == 80) host else "$host:$port"
-        val request = buildString {
-            append("GET $path HTTP/1.1\r\n")
-            append("Host: $hostHeader\r\n")
-            append("Upgrade: websocket\r\n")
-            append("Connection: Upgrade\r\n")
-            append("Sec-WebSocket-Key: $key\r\n")
-            append("Sec-WebSocket-Version: 13\r\n")
-            append("\r\n")
-        }
+        val request = buildHandshakeRequest(path = path, hostHeader = hostHeader, key = key, headers = headers)
 
         output.write(request.toByteArray(StandardCharsets.UTF_8))
         output.flush()
@@ -606,6 +599,25 @@ internal class BridgeRpcTransport(
 
     private companion object {
         private const val INITIALIZE_METHOD = "initialize"
+
+        fun buildHandshakeRequest(
+            path: String,
+            hostHeader: String,
+            key: String,
+            headers: Map<String, String>,
+        ): String =
+            buildString {
+                append("GET $path HTTP/1.1\r\n")
+                append("Host: $hostHeader\r\n")
+                append("Upgrade: websocket\r\n")
+                append("Connection: Upgrade\r\n")
+                append("Sec-WebSocket-Key: $key\r\n")
+                append("Sec-WebSocket-Version: 13\r\n")
+                headers.toSortedMap(String.CASE_INSENSITIVE_ORDER).forEach { (name, value) ->
+                    append("$name: $value\r\n")
+                }
+                append("\r\n")
+            }
     }
 }
 

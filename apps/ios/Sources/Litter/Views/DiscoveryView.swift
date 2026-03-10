@@ -5,16 +5,10 @@ struct DiscoveryView: View {
     var onServerSelected: ((DiscoveredServer) -> Void)?
     @EnvironmentObject var serverManager: ServerManager
     @StateObject private var discovery = NetworkDiscovery()
-    @State private var sshServer: DiscoveredServer?
-    @State private var pendingSSHServer: DiscoveredServer?
     @State private var showManualEntry = false
-    @State private var manualConnectionMode: ManualConnectionMode = .ssh
     @State private var manualHost = ""
-    @State private var manualCodexPort = "8390"
-    @State private var manualSSHPort = "22"
+    @State private var manualPort = "4222"
     @State private var manualWakeMAC = ""
-    @State private var manualUseSSHPortForward = true
-    @State private var autoSSHStarted = false
     @State private var connectingServer: DiscoveredServer?
     @State private var wakingServer: DiscoveredServer?
     @State private var connectError: String?
@@ -55,8 +49,7 @@ struct DiscoveryView: View {
                     port: candidate.port,
                     source: candidate.source,
                     hasCodexServer: candidate.hasCodexServer,
-                    wakeMAC: candidate.wakeMAC ?? existing.wakeMAC,
-                    sshPortForwardingEnabled: candidate.sshPortForwardingEnabled || existing.sshPortForwardingEnabled
+                    wakeMAC: candidate.wakeMAC ?? existing.wakeMAC
                 )
                 let betterSource = sourceRank(candidate.source) < sourceRank(existing.source)
                 let hasCodexUpgrade = candidate.hasCodexServer && !existing.hasCodexServer
@@ -72,8 +65,7 @@ struct DiscoveryView: View {
                         port: existing.port,
                         source: existing.source,
                         hasCodexServer: existing.hasCodexServer,
-                        wakeMAC: candidateWithWakeMAC.wakeMAC,
-                        sshPortForwardingEnabled: existing.sshPortForwardingEnabled || candidateWithWakeMAC.sshPortForwardingEnabled
+                        wakeMAC: candidateWithWakeMAC.wakeMAC
                     )
                 }
             } else {
@@ -131,61 +123,10 @@ struct DiscoveryView: View {
         }
         .onAppear {
             discovery.startScanning()
-            maybeStartSimulatorAutoSSH()
         }
         .onDisappear { discovery.stopScanning() }
-        .sheet(item: $sshServer) { server in
-            SSHLoginSheet(server: server) { target, detectedWakeMAC in
-                sshServer = nil
-                switch target {
-                case .remote(let host, let port):
-                    let resolved = DiscoveredServer(
-                        id: "\(server.id)-remote-\(port)",
-                        name: server.name,
-                        hostname: host,
-                        port: port,
-                        source: server.source,
-                        hasCodexServer: true,
-                        wakeMAC: detectedWakeMAC ?? server.wakeMAC,
-                        sshPortForwardingEnabled: server.sshPortForwardingEnabled
-                    )
-                    if server.sshPortForwardingEnabled {
-                        let bootstrap = DiscoveredServer(
-                            id: server.id,
-                            name: server.name,
-                            hostname: server.hostname,
-                            port: server.port,
-                            source: server.source,
-                            hasCodexServer: false,
-                            wakeMAC: detectedWakeMAC ?? server.wakeMAC,
-                            sshPortForwardingEnabled: true
-                        )
-                        Task { await connectToServer(bootstrap, targetOverride: target) }
-                    } else {
-                        Task { await connectToServer(resolved, targetOverride: target) }
-                    }
-                default:
-                    let enriched = DiscoveredServer(
-                        id: server.id,
-                        name: server.name,
-                        hostname: server.hostname,
-                        port: server.port,
-                        source: server.source,
-                        hasCodexServer: server.hasCodexServer,
-                        wakeMAC: detectedWakeMAC ?? server.wakeMAC,
-                        sshPortForwardingEnabled: server.sshPortForwardingEnabled
-                    )
-                    Task { await connectToServer(enriched, targetOverride: target) }
-                }
-            }
-        }
         .sheet(isPresented: $showManualEntry) {
             manualEntrySheet
-        }
-        .onChange(of: showManualEntry) { _, isPresented in
-            guard !isPresented, let pendingSSHServer else { return }
-            self.pendingSSHServer = nil
-            self.sshServer = pendingSSHServer
         }
         .alert("Connection Failed", isPresented: showConnectError, actions: {
             Button("OK") { connectError = nil }
@@ -214,13 +155,13 @@ struct DiscoveryView: View {
                 if discovery.isScanning {
                     HStack {
                         ProgressView().tint(LitterTheme.textMuted).scaleEffect(0.7)
-                        Text("Scanning Bonjour + Tailscale...")
+                        Text("Scanning for host apps on Bonjour + Tailscale...")
                             .font(LitterFont.monospaced(.footnote))
                             .foregroundColor(LitterTheme.textMuted)
                     }
                     .listRowBackground(LitterTheme.surface.opacity(0.6))
                 } else {
-                    Text("No IPv4 Codex/SSH hosts found via Bonjour/Tailscale")
+                    Text("No host bridge found via Bonjour or Tailscale")
                         .font(LitterFont.monospaced(.footnote))
                         .foregroundColor(LitterTheme.textMuted)
                         .listRowBackground(LitterTheme.surface.opacity(0.6))
@@ -247,14 +188,13 @@ struct DiscoveryView: View {
 
     private var manualSection: some View {
         Section {
-                Button {
-                    manualConnectionMode = .ssh
-                    showManualEntry = true
-                } label: {
+            Button {
+                showManualEntry = true
+            } label: {
                 HStack {
                     Image(systemName: "plus.circle")
                         .foregroundColor(LitterTheme.accent)
-                    Text("Add Server")
+                    Text("Add Host")
                         .font(LitterFont.monospaced(.subheadline))
                         .foregroundColor(LitterTheme.accent)
                 }
@@ -267,7 +207,7 @@ struct DiscoveryView: View {
     // MARK: - Row
 
     private func serverRow(_ server: DiscoveredServer) -> some View {
-        let rowIdentifier = server.hasCodexServer ? "discovery.server.codex" : "discovery.server.ssh"
+        let rowIdentifier = server.hasCodexServer ? "discovery.server.host" : "discovery.server.unavailable"
         return Button {
             handleTap(server)
         } label: {
@@ -312,9 +252,9 @@ struct DiscoveryView: View {
         var parts = [server.hostname]
         if let port = server.port { parts.append(":\(port)") }
         if server.hasCodexServer {
-            parts.append(" - codex running")
+            parts.append(" - host bridge available")
         } else {
-            parts.append(" - SSH (\(server.source.rawString))")
+            parts.append(" - host app unavailable")
         }
         return parts.joined()
     }
@@ -335,10 +275,8 @@ struct DiscoveryView: View {
         let prepared = await prepareServerForSelection(server)
         if prepared.server.hasCodexServer {
             await connectToServer(prepared.server)
-        } else if prepared.canAttemptSSH {
-            sshServer = prepared.server
         } else {
-            connectError = "Server did not respond after wake attempt. Enable Wake for network access on the Mac."
+            connectError = "Open the Litter Host app on the Mac, enable hosting, and try again."
         }
     }
 
@@ -367,35 +305,17 @@ struct DiscoveryView: View {
                     port: port,
                     source: server.source,
                     hasCodexServer: true,
-                    wakeMAC: server.wakeMAC,
-                    sshPortForwardingEnabled: server.sshPortForwardingEnabled
-                ),
-                true
-            )
-        case .ssh:
-            return (
-                DiscoveredServer(
-                    id: server.id,
-                    name: server.name,
-                    hostname: server.hostname,
-                    port: server.port,
-                    source: server.source,
-                    hasCodexServer: false,
-                    wakeMAC: server.wakeMAC,
-                    sshPortForwardingEnabled: server.sshPortForwardingEnabled
+                    wakeMAC: server.wakeMAC
                 ),
                 true
             )
         case .none:
-            // Don't hard-block when wake probing is inconclusive; continue with
-            // normal connect/SSH flow so users can still attempt recovery.
-            return (server, true)
+            return (server, server.hasCodexServer)
         }
     }
 
     private enum WakeSignalResult {
         case codex(UInt16)
-        case ssh
         case none
     }
 
@@ -419,10 +339,6 @@ struct DiscoveryView: View {
                 if await isPortOpen(host: host, port: port, timeout: 0.7) {
                     return .codex(port)
                 }
-            }
-
-            if await isPortOpen(host: host, port: 22, timeout: 0.7) {
-                return .ssh
             }
 
             try? await Task.sleep(for: .milliseconds(350))
@@ -558,7 +474,7 @@ struct DiscoveryView: View {
         connectError = nil
 
         guard let target = targetOverride ?? server.connectionTarget else {
-            connectError = "Server requires SSH login"
+            connectError = "Open the Litter Host app on the Mac, enable hosting, and try again."
             connectingServer = nil
             return
         }
@@ -583,49 +499,28 @@ struct DiscoveryView: View {
                 LitterTheme.backgroundGradient.ignoresSafeArea()
                 Form {
                     Section {
-                        Picker("Connection Type", selection: $manualConnectionMode) {
-                            ForEach(ManualConnectionMode.allCases) { mode in
-                                Text(mode.label).tag(mode)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                    } header: {
-                        Text("Connection")
-                            .foregroundColor(LitterTheme.textSecondary)
-                    }
-                    .listRowBackground(LitterTheme.surface.opacity(0.6))
-
-                    Section {
                         TextField("hostname or IP", text: $manualHost)
                             .font(LitterFont.monospaced(.footnote))
                             .foregroundColor(.white)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled(true)
-                        TextField(manualConnectionMode.portPlaceholder, text: portBinding(for: manualConnectionMode))
+                        TextField("host port", text: $manualPort)
                             .font(LitterFont.monospaced(.footnote))
                             .foregroundColor(.white)
                             .keyboardType(.numberPad)
-                        if manualConnectionMode == .ssh {
-                            Toggle(isOn: $manualUseSSHPortForward) {
-                                Text("Use SSH port forward")
-                                    .font(LitterFont.monospaced(.footnote))
-                                    .foregroundColor(.white)
-                            }
-                            .tint(LitterTheme.accent)
-                        }
                         TextField("wake MAC (optional)", text: $manualWakeMAC)
                             .font(LitterFont.monospaced(.footnote))
                             .foregroundColor(.white)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled(true)
                     } header: {
-                        Text(manualConnectionMode.formHeader)
+                        Text("Host App")
                             .foregroundColor(LitterTheme.textSecondary)
                     }
                     .listRowBackground(LitterTheme.surface.opacity(0.6))
 
                     Section {
-                        Button(manualConnectionMode.primaryButtonTitle) {
+                        Button("Connect Host") {
                             submitManualEntry()
                         }
                         .foregroundColor(LitterTheme.accent)
@@ -648,42 +543,6 @@ struct DiscoveryView: View {
         .preferredColorScheme(.dark)
     }
 
-    private func maybeStartSimulatorAutoSSH() {
-#if DEBUG
-        guard !autoSSHStarted else { return }
-        let env = ProcessInfo.processInfo.environment
-        guard env["CODEXIOS_SIM_AUTO_SSH"] == "1",
-              let host = env["CODEXIOS_SIM_AUTO_SSH_HOST"], !host.isEmpty,
-              let user = env["CODEXIOS_SIM_AUTO_SSH_USER"], !user.isEmpty,
-              let pass = env["CODEXIOS_SIM_AUTO_SSH_PASS"], !pass.isEmpty else {
-            return
-        }
-        autoSSHStarted = true
-
-        Task {
-            do {
-                NSLog("[AUTO_SSH] connecting to %@ as %@", host, user)
-                let ssh = SSHSessionManager.shared
-                try await ssh.connect(host: host, credentials: .password(username: user, password: pass))
-                let port = try await ssh.startRemoteServer()
-                NSLog("[AUTO_SSH] remote app-server port %d", Int(port))
-                let server = DiscoveredServer(
-                    id: "auto-ssh-\(host):\(port)",
-                    name: host,
-                    hostname: host,
-                    port: port,
-                    source: .manual,
-                    hasCodexServer: true,
-                    sshPortForwardingEnabled: false
-                )
-                await connectToServer(server)
-            } catch {
-                NSLog("[AUTO_SSH] failed: %@", error.localizedDescription)
-            }
-        }
-#endif
-    }
-
     private var showConnectError: Binding<Bool> {
         Binding(
             get: { connectError != nil },
@@ -693,15 +552,6 @@ struct DiscoveryView: View {
                 }
             }
         )
-    }
-
-    private func portBinding(for mode: ManualConnectionMode) -> Binding<String> {
-        switch mode {
-        case .codex:
-            return $manualCodexPort
-        case .ssh:
-            return $manualSSHPort
-        }
     }
 
     private func submitManualEntry() {
@@ -715,41 +565,21 @@ struct DiscoveryView: View {
             return
         }
 
-        switch manualConnectionMode {
-        case .codex:
-            guard let port = UInt16(manualCodexPort) else {
-                connectError = "Codex port must be a valid number"
-                return
-            }
-            let server = DiscoveredServer(
-                id: "manual-\(host):\(port)",
-                name: host,
-                hostname: host,
-                port: port,
-                source: .manual,
-                hasCodexServer: true,
-                wakeMAC: normalizedWakeMAC,
-                sshPortForwardingEnabled: false
-            )
-            showManualEntry = false
-            Task { await connectToServer(server) }
-        case .ssh:
-            guard let sshPort = UInt16(manualSSHPort) else {
-                connectError = "SSH port must be a valid number"
-                return
-            }
-            pendingSSHServer = DiscoveredServer(
-                id: "manual-ssh-\(host):\(sshPort)",
-                name: host,
-                hostname: host,
-                port: sshPort,
-                source: .manual,
-                hasCodexServer: false,
-                wakeMAC: normalizedWakeMAC,
-                sshPortForwardingEnabled: manualUseSSHPortForward
-            )
-            showManualEntry = false
+        guard let port = UInt16(manualPort) else {
+            connectError = "Host port must be a valid number"
+            return
         }
+        let server = DiscoveredServer(
+            id: "manual-\(host):\(port)",
+            name: host,
+            hostname: host,
+            port: port,
+            source: .manual,
+            hasCodexServer: true,
+            wakeMAC: normalizedWakeMAC
+        )
+        showManualEntry = false
+        Task { await connectToServer(server) }
     }
 }
 
@@ -765,48 +595,5 @@ private final class WakeProbeResumeGate: @unchecked Sendable {
         }
         resumed = true
         return true
-    }
-}
-
-private enum ManualConnectionMode: String, CaseIterable, Identifiable {
-    case codex
-    case ssh
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .codex:
-            return "Codex"
-        case .ssh:
-            return "SSH"
-        }
-    }
-
-    var formHeader: String {
-        switch self {
-        case .codex:
-            return "Codex Server"
-        case .ssh:
-            return "SSH Bootstrap"
-        }
-    }
-
-    var portPlaceholder: String {
-        switch self {
-        case .codex:
-            return "codex port"
-        case .ssh:
-            return "ssh port"
-        }
-    }
-
-    var primaryButtonTitle: String {
-        switch self {
-        case .codex:
-            return "Connect"
-        case .ssh:
-            return "Continue to SSH Login"
-        }
     }
 }

@@ -12,6 +12,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.Closeable
 import java.io.File
+import java.io.IOException
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.InetAddress
@@ -49,6 +50,8 @@ class ServerManager(
     companion object {
         private const val OPENAI_AUTH_ISSUER = "https://auth.openai.com"
         private const val OPENAI_CODEX_CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"
+        private const val HOST_APPROVAL_POLL_INTERVAL_MILLIS = 1_000L
+        private const val HOST_APPROVAL_TIMEOUT_MILLIS = 30_000L
     }
     private val listeners = CopyOnWriteArrayList<(AppState) -> Unit>()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -66,6 +69,8 @@ class ServerManager(
     private val appContext = context?.applicationContext
     private val bundledAuthStore: BundledAuthStore? =
         appContext?.let { ctx -> runCatching { BundledAuthStore(ctx) }.getOrNull() }
+    private val hostAuthorizationClient: HostAuthorizationClient? =
+        appContext?.let { ctx -> runCatching { HostAuthorizationClient(ctx) }.getOrNull() }
     private val savedServersPreferences by lazy {
         appContext?.getSharedPreferences("litter_saved_servers", Context.MODE_PRIVATE)
     }
@@ -387,11 +392,11 @@ class ServerManager(
                 val existing = threadsByKey[threadKey]
                     ?: throw IllegalStateException("Unknown thread: ${threadKey.threadId}")
                 val resumeCwd = normalizeCwd(cwdForLazyResume) ?: normalizeCwd(existing.cwd)
-                if (existing.messages.isEmpty() && resumeCwd != null) {
+                if (shouldResumeSelectedThread(existing) && resumeCwd != null) {
                     try {
                         resumeThreadInternal(threadKey.serverId, threadKey.threadId, resumeCwd)
                     } catch (error: Throwable) {
-                        if (!isMissingRolloutForThread(error)) {
+                        if (!shouldRetryThreadAccessAfterResume(error)) {
                             throw error
                         }
                         val latest = threadsByKey[threadKey] ?: existing
@@ -610,8 +615,10 @@ class ServerManager(
                 server.copy(host = normalizeServerHost(server.host))
             }
 
+        val authorizedTransport = authorizeTransportIfNeeded(normalizedServer)
         val transport = BridgeRpcTransport(
-            url = websocketUrl(normalizedServer),
+            url = authorizedTransport.url,
+            headers = authorizedTransport.headers,
             onNotification = { method, params ->
                 submit {
                     handleNotification(normalizedServer.id, method, params)
@@ -661,6 +668,34 @@ class ServerManager(
 
         return normalizedServer
     }
+
+    private fun authorizeTransportIfNeeded(server: ServerConfig): AuthorizedTransport {
+        if (!requiresHostAuthorization(server)) {
+            return AuthorizedTransport(url = websocketUrl(server), headers = emptyMap())
+        }
+        val client = hostAuthorizationClient ?: throw IllegalStateException("Host authorization is unavailable")
+        val serverUrl = websocketUrl(server)
+        val startedAt = SystemClock.elapsedRealtime()
+
+        while (true) {
+            try {
+                return client.authorize(serverUrl).let { result ->
+                    AuthorizedTransport(url = result.websocketUrl, headers = result.headers)
+                }
+            } catch (error: HostApprovalRequiredException) {
+                if (SystemClock.elapsedRealtime() - startedAt >= HOST_APPROVAL_TIMEOUT_MILLIS) {
+                    throw IOException(error.message ?: "Approval timed out")
+                }
+                Thread.sleep(HOST_APPROVAL_POLL_INTERVAL_MILLIS)
+            }
+        }
+    }
+
+    private fun requiresHostAuthorization(server: ServerConfig): Boolean =
+        when (server.source) {
+            ServerSource.LOCAL, ServerSource.BUNDLED, ServerSource.SSH -> false
+            ServerSource.BONJOUR, ServerSource.TAILSCALE, ServerSource.MANUAL, ServerSource.REMOTE -> true
+        }
 
     private fun disconnectInternal(serverId: String?) {
         if (serverId == null) {
@@ -772,6 +807,11 @@ class ServerManager(
         host = host.trim().trimStart('/').trimEnd('/')
         return host.ifEmpty { "127.0.0.1" }
     }
+
+    private data class AuthorizedTransport(
+        val url: String,
+        val headers: Map<String, String>,
+    )
 
     private fun sendInitialize(transport: BridgeRpcTransport) {
         val params = JSONObject()
@@ -2610,44 +2650,42 @@ class ServerManager(
                 )
             updateState { it }
         } catch (error: Throwable) {
-            if (isMissingRolloutForThread(error)) {
-                val replacementKey = startThreadInternal(cwd, modelSelection, serverId = serverId)
-                val replacementBase = threadsByKey[replacementKey]
-                if (replacementBase != null) {
-                    threadsByKey[replacementKey] =
-                        replacementBase.copy(
+            if (shouldRetryThreadAccessAfterResume(error)) {
+                val resumedKey = resumeThreadInternal(serverId = serverId, threadId = key.threadId, cwd = cwd)
+                val resumedBase = threadsByKey[resumedKey]
+                if (resumedBase != null) {
+                    val userMessage = withUserMessage.messages.lastOrNull()
+                    val mergedMessages =
+                        if (userMessage != null && resumedBase.messages.lastOrNull()?.text != userMessage.text) {
+                            resumedBase.messages + userMessage
+                        } else {
+                            resumedBase.messages
+                        }
+                    threadsByKey[resumedKey] =
+                        resumedBase.copy(
                             status = ThreadStatus.THINKING,
-                            messages = withUserMessage.messages,
+                            messages = mergedMessages,
                             preview = withUserMessage.preview,
                             cwd = cwd,
                             updatedAtEpochMillis = System.currentTimeMillis(),
                             lastError = null,
                         )
-                    if (replacementKey != key) {
-                        threadsByKey.remove(key)
-                        liveItemMessageIndices.remove(key)
-                        liveTurnDiffMessageIndices.remove(key)
-                    }
                     updateState {
                         it.copy(
-                            activeThreadKey = replacementKey,
+                            activeThreadKey = resumedKey,
                             activeServerId = serverId,
                             currentCwd = cwd,
                             connectionError = null,
                         )
                     }
-                    val retryResponse =
-                        requireTransport(serverId).request(
-                            "turn/start",
-                            buildTurnStartParams(replacementKey.threadId),
-                        )
+                    val retryResponse = requireTransport(serverId).request("turn/start", buildTurnStartParams(resumedKey.threadId))
                     val retryTurnId =
                         retryResponse.optJSONObject("turn")?.optString("id")?.trim().takeIf { !it.isNullOrEmpty() }
                             ?: retryResponse.optString("turnId").trim().takeIf { it.isNotEmpty() }
                             ?: retryResponse.optString("turnID").trim().takeIf { it.isNotEmpty() }
-                    val latestReplacement = threadsByKey[replacementKey] ?: return
-                    threadsByKey[replacementKey] =
-                        latestReplacement.copy(
+                    val latestResumed = threadsByKey[resumedKey] ?: return
+                    threadsByKey[resumedKey] =
+                        latestResumed.copy(
                             status = ThreadStatus.THINKING,
                             activeTurnId = retryTurnId,
                             updatedAtEpochMillis = System.currentTimeMillis(),
@@ -2684,6 +2722,28 @@ class ServerManager(
         }
         return false
     }
+
+    private fun isThreadNotFoundForTurn(error: Throwable): Boolean {
+        var current: Throwable? = error
+        while (current != null) {
+            val message = current.message?.lowercase(Locale.ROOT).orEmpty()
+            if (message.contains("thread not found")) {
+                return true
+            }
+            current = current.cause
+        }
+        return false
+    }
+
+    private fun shouldRetryThreadAccessAfterResume(error: Throwable): Boolean =
+        isMissingRolloutForThread(error) || isThreadNotFoundForTurn(error)
+
+    private fun shouldResumeSelectedThread(thread: ThreadState): Boolean =
+        thread.messages.isEmpty() ||
+            when (thread.serverSource) {
+                ServerSource.LOCAL, ServerSource.BUNDLED -> false
+                ServerSource.BONJOUR, ServerSource.TAILSCALE, ServerSource.MANUAL, ServerSource.REMOTE, ServerSource.SSH -> true
+            }
 
     private fun ensureAuthenticatedForTurns(serverId: String) {
         val source = serversById[serverId]?.source

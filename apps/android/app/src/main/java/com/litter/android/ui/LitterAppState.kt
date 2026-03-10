@@ -19,17 +19,12 @@ import com.litter.android.state.FuzzyFileSearchResult
 import com.litter.android.state.ModelOption
 import com.litter.android.state.ModelSelection
 import com.litter.android.state.PendingApproval
-import com.litter.android.state.SavedSshCredential
 import com.litter.android.state.ServerConfig
 import com.litter.android.state.ServerConnectionStatus
 import com.litter.android.state.ServerManager
 import com.litter.android.state.ServerSource
 import com.litter.android.state.SkillMentionInput
 import com.litter.android.state.SkillMetadata
-import com.litter.android.state.SshAuthMethod
-import com.litter.android.state.SshCredentialStore
-import com.litter.android.state.SshCredentials
-import com.litter.android.state.SshSessionManager
 import com.litter.android.state.ThreadKey
 import com.litter.android.state.ThreadState
 import com.litter.android.state.ThreadStatus
@@ -83,24 +78,8 @@ data class DiscoveryUiState(
     val isLoading: Boolean = false,
     val servers: List<UiDiscoveredServer> = emptyList(),
     val manualHost: String = "",
-    val manualPort: String = "8390",
-    val errorMessage: String? = null,
-)
-
-data class SshLoginUiState(
-    val isVisible: Boolean = false,
-    val serverId: String? = null,
-    val serverName: String = "",
-    val host: String = "",
-    val port: Int = 22,
-    val username: String = "",
-    val password: String = "",
-    val useKey: Boolean = false,
-    val privateKey: String = "",
-    val passphrase: String = "",
-    val rememberCredentials: Boolean = true,
-    val hasSavedCredentials: Boolean = false,
-    val isConnecting: Boolean = false,
+    val manualPort: String = "4222",
+    val connectingServerId: String? = null,
     val errorMessage: String? = null,
 )
 
@@ -138,7 +117,6 @@ data class UiShellState(
     val activePendingApproval: PendingApproval? = null,
     val apiKeyDraft: String = "",
     val isAuthWorking: Boolean = false,
-    val sshLogin: SshLoginUiState = SshLoginUiState(),
     val uiError: String? = null,
 )
 
@@ -298,24 +276,6 @@ interface LitterAppState : Closeable {
 
     fun connectManualServer()
 
-    fun dismissSshLogin()
-
-    fun updateSshUsername(value: String)
-
-    fun updateSshPassword(value: String)
-
-    fun updateSshUseKey(value: Boolean)
-
-    fun updateSshPrivateKey(value: String)
-
-    fun updateSshPassphrase(value: String)
-
-    fun updateSshRememberCredentials(value: Boolean)
-
-    fun forgetSshCredentials()
-
-    fun connectSshServer()
-
     fun searchComposerFiles(
         query: String,
         onComplete: (Result<List<FuzzyFileSearchResult>>) -> Unit,
@@ -330,8 +290,6 @@ class DefaultLitterAppState(
     private val appContext: Context,
     private val serverManager: ServerManager,
     private val discoveryService: ServerDiscoveryService = ServerDiscoveryService(),
-    private val sshSessionManager: SshSessionManager = SshSessionManager(),
-    private val sshCredentialStore: SshCredentialStore? = null,
     private val recentDirectoryStore: RecentDirectoryStore? = null,
 ) : LitterAppState {
     private val uiPreferences by lazy {
@@ -371,7 +329,6 @@ class DefaultLitterAppState(
 
     override fun close() {
         observerHandle.close()
-        runCatching { runBlocking { sshSessionManager.disconnect() } }
         scope.cancel()
         serverManager.close()
     }
@@ -1036,7 +993,6 @@ class DefaultLitterAppState(
                 showSettings = false,
                 showAccount = false,
                 accountOpenedFromSettings = false,
-                sshLogin = it.sshLogin.copy(isVisible = false, isConnecting = false, errorMessage = null),
             )
         }
         refreshDiscovery()
@@ -1046,8 +1002,7 @@ class DefaultLitterAppState(
         discoveryScanVersion.incrementAndGet()
         _uiState.update {
             it.copy(
-                discovery = it.discovery.copy(isVisible = false, errorMessage = null),
-                sshLogin = it.sshLogin.copy(isVisible = false, isConnecting = false, errorMessage = null),
+                discovery = it.discovery.copy(isVisible = false, errorMessage = null, connectingServerId = null),
             )
         }
     }
@@ -1060,6 +1015,7 @@ class DefaultLitterAppState(
                     it.discovery.copy(
                         isVisible = true,
                         isLoading = true,
+                        connectingServerId = null,
                         errorMessage = null,
                         servers = emptyList(),
                     ),
@@ -1138,17 +1094,31 @@ class DefaultLitterAppState(
         }
 
         if (!discovered.hasCodexServer) {
-            openSshLoginFor(discovered)
+            setUiError("Open the Litter Host app on the Mac, enable hosting, and try again.")
             return
+        }
+
+        _uiState.update {
+            it.copy(
+                discovery = it.discovery.copy(
+                    connectingServerId = id,
+                    errorMessage = null,
+                ),
+            )
         }
 
         serverManager.connectServer(discovered.toServerConfig()) { result ->
             result.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        discovery = it.discovery.copy(connectingServerId = null),
+                    )
+                }
                 setUiError(error.message ?: "Connection failed")
             }
             result.onSuccess {
                 _uiState.update {
-                    it.copy(discovery = it.discovery.copy(isVisible = false, errorMessage = null))
+                    it.copy(discovery = it.discovery.copy(isVisible = false, errorMessage = null, connectingServerId = null))
                 }
                 postConnectPrime()
             }
@@ -1180,6 +1150,15 @@ class DefaultLitterAppState(
             return
         }
 
+        _uiState.update {
+            it.copy(
+                discovery = it.discovery.copy(
+                    connectingServerId = "manual",
+                    errorMessage = null,
+                ),
+            )
+        }
+
         val server =
             ServerConfig(
                 id = "manual-$host:$port",
@@ -1192,6 +1171,11 @@ class DefaultLitterAppState(
 
         serverManager.connectServer(server) { result ->
             result.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        discovery = it.discovery.copy(connectingServerId = null),
+                    )
+                }
                 setUiError(error.message ?: "Manual connection failed")
             }
             result.onSuccess {
@@ -1201,247 +1185,13 @@ class DefaultLitterAppState(
                             it.discovery.copy(
                                 isVisible = false,
                                 errorMessage = null,
+                                connectingServerId = null,
                                 manualHost = "",
-                                manualPort = "8390",
+                                manualPort = "4222",
                             ),
                     )
                 }
                 postConnectPrime()
-            }
-        }
-    }
-
-    override fun dismissSshLogin() {
-        _uiState.update {
-            it.copy(
-                sshLogin =
-                    it.sshLogin.copy(
-                        isVisible = false,
-                        isConnecting = false,
-                        password = "",
-                        privateKey = "",
-                        passphrase = "",
-                        errorMessage = null,
-                    ),
-            )
-        }
-    }
-
-    override fun updateSshUsername(value: String) {
-        _uiState.update {
-            it.copy(
-                sshLogin =
-                    it.sshLogin.copy(
-                        username = value,
-                        errorMessage = null,
-                    ),
-            )
-        }
-    }
-
-    override fun updateSshPassword(value: String) {
-        _uiState.update {
-            it.copy(
-                sshLogin =
-                    it.sshLogin.copy(
-                        password = value,
-                        errorMessage = null,
-                    ),
-            )
-        }
-    }
-
-    override fun updateSshUseKey(value: Boolean) {
-        _uiState.update {
-            it.copy(
-                sshLogin =
-                    it.sshLogin.copy(
-                        useKey = value,
-                        errorMessage = null,
-                    ),
-            )
-        }
-    }
-
-    override fun updateSshPrivateKey(value: String) {
-        _uiState.update {
-            it.copy(
-                sshLogin =
-                    it.sshLogin.copy(
-                        privateKey = value,
-                        errorMessage = null,
-                    ),
-            )
-        }
-    }
-
-    override fun updateSshPassphrase(value: String) {
-        _uiState.update {
-            it.copy(
-                sshLogin =
-                    it.sshLogin.copy(
-                        passphrase = value,
-                        errorMessage = null,
-                    ),
-            )
-        }
-    }
-
-    override fun updateSshRememberCredentials(value: Boolean) {
-        _uiState.update {
-            it.copy(
-                sshLogin =
-                    it.sshLogin.copy(
-                        rememberCredentials = value,
-                        errorMessage = null,
-                    ),
-            )
-        }
-    }
-
-    override fun forgetSshCredentials() {
-        val snapshot = _uiState.value.sshLogin
-        val host = snapshot.host.trim()
-        if (host.isEmpty()) {
-            return
-        }
-        sshCredentialStore?.delete(host, snapshot.port)
-        _uiState.update {
-            it.copy(
-                sshLogin =
-                    it.sshLogin.copy(
-                        hasSavedCredentials = false,
-                        rememberCredentials = false,
-                        username = "",
-                        password = "",
-                        privateKey = "",
-                        passphrase = "",
-                        errorMessage = null,
-                    ),
-            )
-        }
-    }
-
-    override fun connectSshServer() {
-        val snapshot = _uiState.value.sshLogin
-        val host = snapshot.host.trim()
-        val username = snapshot.username.trim()
-
-        if (host.isEmpty() || username.isEmpty()) {
-            _uiState.update {
-                it.copy(
-                    sshLogin = it.sshLogin.copy(errorMessage = "Username and host are required"),
-                )
-            }
-            return
-        }
-
-        if (!snapshot.useKey && snapshot.password.isEmpty()) {
-            _uiState.update {
-                it.copy(
-                    sshLogin = it.sshLogin.copy(errorMessage = "Password is required"),
-                )
-            }
-            return
-        }
-
-        if (snapshot.useKey && snapshot.privateKey.isEmpty()) {
-            _uiState.update {
-                it.copy(
-                    sshLogin = it.sshLogin.copy(errorMessage = "Private key is required"),
-                )
-            }
-            return
-        }
-
-        _uiState.update {
-            it.copy(
-                sshLogin = it.sshLogin.copy(isConnecting = true, errorMessage = null),
-            )
-        }
-
-        scope.launch {
-            val result =
-                runCatching {
-                    val credentials =
-                        if (snapshot.useKey) {
-                            SshCredentials.Key(
-                                username = username,
-                                privateKeyPem = snapshot.privateKey,
-                                passphrase = snapshot.passphrase.ifBlank { null },
-                            )
-                        } else {
-                            SshCredentials.Password(
-                                username = username,
-                                password = snapshot.password,
-                            )
-                        }
-
-                    sshSessionManager.connect(
-                        host = host,
-                        port = snapshot.port,
-                        credentials = credentials,
-                    )
-                    val remotePort = sshSessionManager.startRemoteServer()
-                    sshSessionManager.disconnect()
-
-                    if (snapshot.rememberCredentials) {
-                        sshCredentialStore?.save(
-                            host = host,
-                            port = snapshot.port,
-                            credential = snapshot.toSavedCredential(),
-                        )
-                    } else {
-                        sshCredentialStore?.delete(host, snapshot.port)
-                    }
-
-                    val resolvedHost = normalizeHostForRemoteTarget(host)
-                    ServerConfig(
-                        id = "${snapshot.serverId ?: "ssh-$resolvedHost"}-remote-$remotePort",
-                        name = snapshot.serverName.ifBlank { resolvedHost },
-                        host = resolvedHost,
-                        port = remotePort,
-                        source = ServerSource.SSH,
-                        hasCodexServer = true,
-                    )
-                }
-
-            result.onFailure { error ->
-                runCatching { sshSessionManager.disconnect() }
-                _uiState.update {
-                    it.copy(
-                        sshLogin =
-                            it.sshLogin.copy(
-                                isConnecting = false,
-                                errorMessage = error.message ?: "SSH connection failed",
-                            ),
-                    )
-                }
-            }
-
-            result.onSuccess { resolvedServer ->
-                serverManager.connectServer(resolvedServer) { connectResult ->
-                    connectResult.onFailure { error ->
-                        _uiState.update {
-                            it.copy(
-                                sshLogin =
-                                    it.sshLogin.copy(
-                                        isConnecting = false,
-                                        errorMessage = error.message ?: "Failed to connect remote server",
-                                    ),
-                            )
-                        }
-                    }
-                    connectResult.onSuccess {
-                        _uiState.update {
-                            it.copy(
-                                discovery = it.discovery.copy(isVisible = false, errorMessage = null),
-                                sshLogin = SshLoginUiState(),
-                            )
-                        }
-                        postConnectPrime()
-                    }
-                }
             }
         }
     }
@@ -1504,31 +1254,6 @@ class DefaultLitterAppState(
         while (scope.isActive) {
             serverManager.refreshSessions()
             delay(8_000)
-        }
-    }
-
-    private fun openSshLoginFor(discovered: UiDiscoveredServer) {
-        val saved = sshCredentialStore?.load(discovered.host, discovered.port)
-        _uiState.update {
-            it.copy(
-                sshLogin =
-                    SshLoginUiState(
-                        isVisible = true,
-                        serverId = discovered.id,
-                        serverName = discovered.name,
-                        host = discovered.host,
-                        port = discovered.port,
-                        username = saved?.username.orEmpty(),
-                        password = saved?.password.orEmpty(),
-                        useKey = saved?.method == SshAuthMethod.KEY,
-                        privateKey = saved?.privateKey.orEmpty(),
-                        passphrase = saved?.passphrase.orEmpty(),
-                        rememberCredentials = saved != null,
-                        hasSavedCredentials = saved != null,
-                        isConnecting = false,
-                        errorMessage = null,
-                    ),
-            )
         }
     }
 
@@ -1748,36 +1473,6 @@ class DefaultLitterAppState(
         _uiState.update { it.copy(uiError = message) }
     }
 
-    private fun SshLoginUiState.toSavedCredential(): SavedSshCredential =
-        if (useKey) {
-            SavedSshCredential(
-                username = username.trim(),
-                method = SshAuthMethod.KEY,
-                password = null,
-                privateKey = privateKey,
-                passphrase = passphrase.ifBlank { null },
-            )
-        } else {
-            SavedSshCredential(
-                username = username.trim(),
-                method = SshAuthMethod.PASSWORD,
-                password = password,
-                privateKey = null,
-                passphrase = null,
-            )
-        }
-
-    private fun normalizeHostForRemoteTarget(host: String): String {
-        var normalized = host.trim().trim('[').trim(']').replace("%25", "%")
-        if (!normalized.contains(':')) {
-            val percent = normalized.indexOf('%')
-            if (percent >= 0) {
-                normalized = normalized.substring(0, percent)
-            }
-        }
-        return normalized
-    }
-
     private fun DiscoveredServer.toUi(): UiDiscoveredServer =
         UiDiscoveredServer(
             id = id,
@@ -1823,17 +1518,13 @@ fun rememberLitterAppState(
 ): LitterAppState {
     val appContext = LocalContext.current.applicationContext
     val discoveryService = androidx.compose.runtime.remember(appContext) { ServerDiscoveryService(appContext) }
-    val sshSessionManager = androidx.compose.runtime.remember { SshSessionManager() }
-    val sshCredentialStore = androidx.compose.runtime.remember(appContext) { SshCredentialStore(appContext) }
     val recentDirectoryStore = androidx.compose.runtime.remember(appContext) { RecentDirectoryStore(appContext) }
     val appState =
-        androidx.compose.runtime.remember(serverManager, discoveryService, sshSessionManager, sshCredentialStore, recentDirectoryStore) {
+        androidx.compose.runtime.remember(serverManager, discoveryService, recentDirectoryStore) {
             DefaultLitterAppState(
                 appContext = appContext,
                 serverManager = serverManager,
                 discoveryService = discoveryService,
-                sshSessionManager = sshSessionManager,
-                sshCredentialStore = sshCredentialStore,
                 recentDirectoryStore = recentDirectoryStore,
             )
         }

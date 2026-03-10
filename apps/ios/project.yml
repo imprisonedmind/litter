@@ -18,9 +18,6 @@ settings:
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
 
 packages:
-  Citadel:
-    url: https://github.com/orlandos-nl/Citadel
-    from: "0.8.0"
   MarkdownUI:
     url: https://github.com/gonzalezreal/swift-markdown-ui
     from: "2.4.0"
@@ -48,7 +45,6 @@ targets:
       - sdk: Security.framework
       - sdk: SystemConfiguration.framework
       - sdk: Network.framework
-      - package: Citadel
       - package: MarkdownUI
       - package: Inject
       - package: Highlightr
@@ -88,7 +84,6 @@ targets:
       - sdk: Security.framework
       - sdk: SystemConfiguration.framework
       - sdk: Network.framework
-      - package: Citadel
       - package: MarkdownUI
       - package: Inject
       - package: Highlightr

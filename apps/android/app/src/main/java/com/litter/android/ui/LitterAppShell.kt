@@ -382,21 +382,6 @@ fun LitterAppShell(
             )
         }
 
-        if (uiState.sshLogin.isVisible) {
-            SshLoginSheet(
-                state = uiState.sshLogin,
-                onDismiss = appState::dismissSshLogin,
-                onUsernameChanged = appState::updateSshUsername,
-                onPasswordChanged = appState::updateSshPassword,
-                onUseKeyChanged = appState::updateSshUseKey,
-                onPrivateKeyChanged = appState::updateSshPrivateKey,
-                onPassphraseChanged = appState::updateSshPassphrase,
-                onRememberChanged = appState::updateSshRememberCredentials,
-                onForgetSaved = appState::forgetSshCredentials,
-                onConnect = appState::connectSshServer,
-            )
-        }
-
         if (uiState.showSettings) {
             SettingsSheet(
                 accountState = uiState.accountState,
@@ -5518,6 +5503,7 @@ private fun DiscoverySheet(
     onManualPortChanged: (String) -> Unit,
     onConnectManual: () -> Unit,
 ) {
+    val isConnecting = state.connectingServerId != null
     val configuration = LocalConfiguration.current
     val useLargeScreenDialog =
         configuration.screenWidthDp >= 900 || configuration.smallestScreenWidthDp >= 600
@@ -5584,7 +5570,7 @@ private fun DiscoverySheet(
                                         color = LitterTheme.textMuted,
                                     )
                                 }
-                                TextButton(onClick = onRefresh) {
+                                TextButton(onClick = onRefresh, enabled = !isConnecting) {
                                     Text("Refresh")
                                 }
                                 TextButton(onClick = onDismiss) {
@@ -5630,6 +5616,7 @@ private fun DiscoverySheet(
                                             verticalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
                                             items(state.servers, key = { it.id }) { server ->
+                                                val isConnectingThisServer = state.connectingServerId == server.id
                                                 Surface(
                                                     modifier =
                                                         Modifier
@@ -5643,7 +5630,7 @@ private fun DiscoverySheet(
                                                             )
                                                             .focusProperties {
                                                                 right = manualHostFocusRequester
-                                                            }.clickable { onConnectDiscovered(server.id) },
+                                                            }.clickable(enabled = !isConnecting) { onConnectDiscovered(server.id) },
                                                     color = LitterTheme.surfaceLight.copy(alpha = 0.45f),
                                                     shape = RoundedCornerShape(8.dp),
                                                     border = androidx.compose.foundation.BorderStroke(1.dp, LitterTheme.border),
@@ -5664,9 +5651,9 @@ private fun DiscoverySheet(
                                                                 overflow = TextOverflow.Ellipsis,
                                                             )
                                                             Text(
-                                                                discoverySourceLabel(server.source),
+                                                                if (isConnectingThisServer) "connecting..." else discoverySourceLabel(server.source),
                                                                 style = MaterialTheme.typography.labelLarge,
-                                                                color = LitterTheme.textSecondary,
+                                                                color = if (isConnectingThisServer) LitterTheme.accent else LitterTheme.textSecondary,
                                                             )
                                                         }
                                                         Text(
@@ -5675,7 +5662,7 @@ private fun DiscoverySheet(
                                                             style = MaterialTheme.typography.labelLarge,
                                                         )
                                                         Text(
-                                                            if (server.hasCodexServer) "codex running" else "ssh only",
+                                                            if (server.hasCodexServer) "host bridge available" else "host app unavailable",
                                                             style = MaterialTheme.typography.labelLarge,
                                                             color = if (server.hasCodexServer) LitterTheme.accent else LitterTheme.textMuted,
                                                         )
@@ -5920,9 +5907,9 @@ private fun DiscoverySheet(
                                             .focusProperties {
                                                 up = if (editingField != null) manualInlineEditorFocusRequester else manualPortFocusRequester
                                             },
-                                    enabled = canConnect,
+                                    enabled = canConnect && !isConnecting,
                                 ) {
-                                    Text("Connect Manual Server")
+                                    Text(if (state.connectingServerId == "manual") "Connecting..." else "Connect Manual Server")
                                 }
                             }
                         }
@@ -5965,7 +5952,7 @@ private fun DiscoverySheet(
                             color = LitterTheme.textMuted,
                         )
                     }
-                    TextButton(onClick = onRefresh) {
+                    TextButton(onClick = onRefresh, enabled = !isConnecting) {
                         Text("Refresh")
                     }
                 }
@@ -5991,8 +5978,9 @@ private fun DiscoverySheet(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(state.servers, key = { it.id }) { server ->
+                        val isConnectingThisServer = state.connectingServerId == server.id
                         Surface(
-                            modifier = Modifier.fillMaxWidth().clickable { onConnectDiscovered(server.id) },
+                            modifier = Modifier.fillMaxWidth().clickable(enabled = !isConnecting) { onConnectDiscovered(server.id) },
                             color = LitterTheme.surface.copy(alpha = 0.6f),
                             shape = RoundedCornerShape(8.dp),
                             border = androidx.compose.foundation.BorderStroke(1.dp, LitterTheme.border),
@@ -6013,9 +6001,9 @@ private fun DiscoverySheet(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        discoverySourceLabel(server.source),
+                                        if (isConnectingThisServer) "connecting..." else discoverySourceLabel(server.source),
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = LitterTheme.textSecondary,
+                                        color = if (isConnectingThisServer) LitterTheme.accent else LitterTheme.textSecondary,
                                     )
                                 }
                                 Text(
@@ -6024,7 +6012,7 @@ private fun DiscoverySheet(
                                     style = MaterialTheme.typography.labelLarge,
                                 )
                                 Text(
-                                    if (server.hasCodexServer) "codex running" else "ssh only",
+                                    if (server.hasCodexServer) "host bridge available" else "host app unavailable",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = if (server.hasCodexServer) LitterTheme.accent else LitterTheme.textMuted,
                                 )
@@ -6061,129 +6049,10 @@ private fun DiscoverySheet(
                 Button(
                     onClick = onConnectManual,
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = state.manualHost.isNotBlank() && state.manualPort.isNotBlank(),
+                    enabled = state.manualHost.isNotBlank() && state.manualPort.isNotBlank() && !isConnecting,
                 ) {
-                    Text("Connect Manual Server")
+                    Text(if (state.connectingServerId == "manual") "Connecting..." else "Connect Host App")
                 }
-            }
-        }
-    }
-}
-
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun SshLoginSheet(
-    state: SshLoginUiState,
-    onDismiss: () -> Unit,
-    onUsernameChanged: (String) -> Unit,
-    onPasswordChanged: (String) -> Unit,
-    onUseKeyChanged: (Boolean) -> Unit,
-    onPrivateKeyChanged: (String) -> Unit,
-    onPassphraseChanged: (String) -> Unit,
-    onRememberChanged: (Boolean) -> Unit,
-    onForgetSaved: () -> Unit,
-    onConnect: () -> Unit,
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("SSH Login", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "${state.serverName.ifBlank { state.host }} (${state.host}:${state.port})",
-                color = LitterTheme.textSecondary,
-                style = MaterialTheme.typography.labelLarge,
-            )
-
-            OutlinedTextField(
-                value = state.username,
-                onValueChange = onUsernameChanged,
-                label = { Text("Username") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = { onUseKeyChanged(false) },
-                    modifier = Modifier.weight(1f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, if (!state.useKey) LitterTheme.accent else LitterTheme.border),
-                ) {
-                    Text("Password")
-                }
-                OutlinedButton(
-                    onClick = { onUseKeyChanged(true) },
-                    modifier = Modifier.weight(1f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, if (state.useKey) LitterTheme.accent else LitterTheme.border),
-                ) {
-                    Text("SSH Key")
-                }
-            }
-
-            if (state.useKey) {
-                OutlinedTextField(
-                    value = state.privateKey,
-                    onValueChange = onPrivateKeyChanged,
-                    label = { Text("Private Key") },
-                    placeholder = { Text("Paste private key PEM...") },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 5,
-                    maxLines = 10,
-                )
-                OutlinedTextField(
-                    value = state.passphrase,
-                    onValueChange = onPassphraseChanged,
-                    label = { Text("Passphrase (optional)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-            } else {
-                OutlinedTextField(
-                    value = state.password,
-                    onValueChange = onPasswordChanged,
-                    label = { Text("Password") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
-                        checked = state.rememberCredentials,
-                        onCheckedChange = onRememberChanged,
-                    )
-                    Text("Remember on this device", color = LitterTheme.textSecondary)
-                }
-                if (state.hasSavedCredentials) {
-                    TextButton(onClick = onForgetSaved) {
-                        Text("Forget Saved", color = LitterTheme.danger)
-                    }
-                }
-            }
-
-            if (state.errorMessage != null) {
-                Text(state.errorMessage, color = LitterTheme.danger, style = MaterialTheme.typography.labelLarge)
-            }
-
-            Button(
-                onClick = onConnect,
-                modifier = Modifier.fillMaxWidth(),
-                enabled =
-                    !state.isConnecting &&
-                        state.username.isNotBlank() &&
-                        if (state.useKey) state.privateKey.isNotBlank() else state.password.isNotBlank(),
-            ) {
-                Text(if (state.isConnecting) "Connecting..." else "Connect")
             }
         }
     }
@@ -6521,7 +6390,7 @@ private fun serverSourceLabel(source: ServerSource): String =
         ServerSource.LOCAL -> "local"
         ServerSource.BUNDLED -> "bundled"
         ServerSource.BONJOUR -> "bonjour"
-        ServerSource.SSH -> "ssh"
+        ServerSource.SSH -> "legacy"
         ServerSource.TAILSCALE -> "tailscale"
         ServerSource.MANUAL -> "manual"
         ServerSource.REMOTE -> "remote"
@@ -6564,7 +6433,7 @@ private fun discoverySourceLabel(source: DiscoverySource): String =
         DiscoverySource.LOCAL -> "local"
         DiscoverySource.BUNDLED -> "bundled"
         DiscoverySource.BONJOUR -> "bonjour"
-        DiscoverySource.SSH -> "ssh"
+        DiscoverySource.SSH -> "legacy"
         DiscoverySource.TAILSCALE -> "tailscale"
         DiscoverySource.MANUAL -> "manual"
         DiscoverySource.LAN -> "lan"
