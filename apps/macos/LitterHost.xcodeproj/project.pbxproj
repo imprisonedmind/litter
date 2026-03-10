@@ -1,0 +1,482 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		00D2053B6119B96353AC5E41 /* HostCodexSupervisor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA16CDBFF71CFA8C3B533309 /* HostCodexSupervisor.swift */; };
+		01782C8F8B6781DB754FE89D /* HostAddressResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55D2258B6CC5FA0709445609 /* HostAddressResolver.swift */; };
+		0B3007EB364E93341F400364 /* HostControlServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39F7D755792CC6B982C4DFAB /* HostControlServer.swift */; };
+		16A1FEBB376C55E27E779B68 /* TrustStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A8F9530FAFFFB1D15CFDEEF /* TrustStoreTests.swift */; };
+		173EBB4A50B3FD7B08FC4808 /* HostCodexSupervisorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 084E6BE4CE997E0276BC7B4F /* HostCodexSupervisorTests.swift */; };
+		35AB802002EB3B8C541049F3 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1450E7A29326E080D3B764D /* SettingsView.swift */; };
+		6E518C068C0D84F5EB612B92 /* MenuBarContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10CE79E32399FFFE605C93D /* MenuBarContentView.swift */; };
+		782EC86CFA460C94A1B9B9B1 /* LitterHostApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B96115F38AB9675D2055D1 /* LitterHostApp.swift */; };
+		846453E9BC1E2C0F397A0A07 /* HostHandshakeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68FAA6C090C849D13D21214 /* HostHandshakeService.swift */; };
+		8809A6CB14426290F0A6B19F /* DeviceIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA2F025CB3512EBE625FDEFA /* DeviceIdentity.swift */; };
+		8A2A06BC99673894248EB170 /* HandshakeServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3C9A4178492C95B4F62C74D /* HandshakeServiceTests.swift */; };
+		91D2387AE6DBDDD241B701C1 /* HostHandshakeModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2535975FBA70831672E8474 /* HostHandshakeModels.swift */; };
+		93C8300FAD10EE9F36F9ECE0 /* HostSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C0CFCFD342628AC3688DBDD /* HostSessionStore.swift */; };
+		A1656B82A982F0BA674CEF5D /* DeviceHandshakeVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB02A26368292C325D01DCE7 /* DeviceHandshakeVerifier.swift */; };
+		D1019BB0F097AD90146C492A /* HostApprovalManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A17559E287575CE04BD719F4 /* HostApprovalManager.swift */; };
+		D5068CD309B0866717773C6D /* TrustStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B27D6A56C95856A5E90FC0 /* TrustStore.swift */; };
+		E3CFCC537C77EC8115007647 /* HostRuntimeController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E3516E69BAE29E67984B0B /* HostRuntimeController.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E22E5C09F7B1B3D2AB060FEB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B33A36DBC5C826DEB894E438 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 30BC200B0828A0B7AB28C23A;
+			remoteInfo = LitterHost;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		02B27D6A56C95856A5E90FC0 /* TrustStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustStore.swift; sourceTree = "<group>"; };
+		084E6BE4CE997E0276BC7B4F /* HostCodexSupervisorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostCodexSupervisorTests.swift; sourceTree = "<group>"; };
+		2A8F9530FAFFFB1D15CFDEEF /* TrustStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustStoreTests.swift; sourceTree = "<group>"; };
+		34B96115F38AB9675D2055D1 /* LitterHostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LitterHostApp.swift; sourceTree = "<group>"; };
+		39F7D755792CC6B982C4DFAB /* HostControlServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostControlServer.swift; sourceTree = "<group>"; };
+		3C0CFCFD342628AC3688DBDD /* HostSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSessionStore.swift; sourceTree = "<group>"; };
+		55D2258B6CC5FA0709445609 /* HostAddressResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostAddressResolver.swift; sourceTree = "<group>"; };
+		788EA0D4877E5541CAABF353 /* LitterHost.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LitterHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A17559E287575CE04BD719F4 /* HostApprovalManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostApprovalManager.swift; sourceTree = "<group>"; };
+		A2535975FBA70831672E8474 /* HostHandshakeModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostHandshakeModels.swift; sourceTree = "<group>"; };
+		A68FAA6C090C849D13D21214 /* HostHandshakeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostHandshakeService.swift; sourceTree = "<group>"; };
+		B1E3516E69BAE29E67984B0B /* HostRuntimeController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostRuntimeController.swift; sourceTree = "<group>"; };
+		BA2F025CB3512EBE625FDEFA /* DeviceIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceIdentity.swift; sourceTree = "<group>"; };
+		BB02A26368292C325D01DCE7 /* DeviceHandshakeVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceHandshakeVerifier.swift; sourceTree = "<group>"; };
+		C3C9A4178492C95B4F62C74D /* HandshakeServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandshakeServiceTests.swift; sourceTree = "<group>"; };
+		D1450E7A29326E080D3B764D /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		EA16CDBFF71CFA8C3B533309 /* HostCodexSupervisor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostCodexSupervisor.swift; sourceTree = "<group>"; };
+		F10CE79E32399FFFE605C93D /* MenuBarContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContentView.swift; sourceTree = "<group>"; };
+		F224057C0E4BCB7DBEED8E1E /* LitterHostTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LitterHostTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0608FAB48F98AE9D7B87E229 = {
+			isa = PBXGroup;
+			children = (
+				47B66E6C6585B0EE1CBCCAD5 /* LitterHostApp */,
+				C7727E7666EDC26BD817207F /* LitterHostAppTests */,
+				A92849E7F57E6BEE537529F0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		47B66E6C6585B0EE1CBCCAD5 /* LitterHostApp */ = {
+			isa = PBXGroup;
+			children = (
+				34B96115F38AB9675D2055D1 /* LitterHostApp.swift */,
+				D1A06788A94170AD50D578A3 /* Models */,
+				9470D4621F2CA9454A9D2D67 /* Views */,
+			);
+			name = LitterHostApp;
+			path = Sources/LitterHostApp;
+			sourceTree = "<group>";
+		};
+		9470D4621F2CA9454A9D2D67 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				F10CE79E32399FFFE605C93D /* MenuBarContentView.swift */,
+				D1450E7A29326E080D3B764D /* SettingsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		A92849E7F57E6BEE537529F0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				788EA0D4877E5541CAABF353 /* LitterHost.app */,
+				F224057C0E4BCB7DBEED8E1E /* LitterHostTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C7727E7666EDC26BD817207F /* LitterHostAppTests */ = {
+			isa = PBXGroup;
+			children = (
+				C3C9A4178492C95B4F62C74D /* HandshakeServiceTests.swift */,
+				084E6BE4CE997E0276BC7B4F /* HostCodexSupervisorTests.swift */,
+				2A8F9530FAFFFB1D15CFDEEF /* TrustStoreTests.swift */,
+			);
+			name = LitterHostAppTests;
+			path = Tests/LitterHostAppTests;
+			sourceTree = "<group>";
+		};
+		D1A06788A94170AD50D578A3 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				BB02A26368292C325D01DCE7 /* DeviceHandshakeVerifier.swift */,
+				BA2F025CB3512EBE625FDEFA /* DeviceIdentity.swift */,
+				55D2258B6CC5FA0709445609 /* HostAddressResolver.swift */,
+				A17559E287575CE04BD719F4 /* HostApprovalManager.swift */,
+				EA16CDBFF71CFA8C3B533309 /* HostCodexSupervisor.swift */,
+				39F7D755792CC6B982C4DFAB /* HostControlServer.swift */,
+				A2535975FBA70831672E8474 /* HostHandshakeModels.swift */,
+				A68FAA6C090C849D13D21214 /* HostHandshakeService.swift */,
+				B1E3516E69BAE29E67984B0B /* HostRuntimeController.swift */,
+				3C0CFCFD342628AC3688DBDD /* HostSessionStore.swift */,
+				02B27D6A56C95856A5E90FC0 /* TrustStore.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		18A79050B54F12A8046CC6ED /* LitterHostTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4AA9210966948971BCD5EB58 /* Build configuration list for PBXNativeTarget "LitterHostTests" */;
+			buildPhases = (
+				81F04758C9FE1CAA488E0BFC /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E5316F8309FCFEC3B02B183A /* PBXTargetDependency */,
+			);
+			name = LitterHostTests;
+			packageProductDependencies = (
+			);
+			productName = LitterHostTests;
+			productReference = F224057C0E4BCB7DBEED8E1E /* LitterHostTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		30BC200B0828A0B7AB28C23A /* LitterHost */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3935F032185788A90FB7AD07 /* Build configuration list for PBXNativeTarget "LitterHost" */;
+			buildPhases = (
+				2734A36A39D98E6565701874 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LitterHost;
+			packageProductDependencies = (
+			);
+			productName = LitterHost;
+			productReference = 788EA0D4877E5541CAABF353 /* LitterHost.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B33A36DBC5C826DEB894E438 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					30BC200B0828A0B7AB28C23A = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = C58FF85DDEB6D8E7DBCFF750 /* Build configuration list for PBXProject "LitterHost" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0608FAB48F98AE9D7B87E229;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A92849E7F57E6BEE537529F0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				30BC200B0828A0B7AB28C23A /* LitterHost */,
+				18A79050B54F12A8046CC6ED /* LitterHostTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2734A36A39D98E6565701874 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1656B82A982F0BA674CEF5D /* DeviceHandshakeVerifier.swift in Sources */,
+				8809A6CB14426290F0A6B19F /* DeviceIdentity.swift in Sources */,
+				01782C8F8B6781DB754FE89D /* HostAddressResolver.swift in Sources */,
+				D1019BB0F097AD90146C492A /* HostApprovalManager.swift in Sources */,
+				00D2053B6119B96353AC5E41 /* HostCodexSupervisor.swift in Sources */,
+				0B3007EB364E93341F400364 /* HostControlServer.swift in Sources */,
+				91D2387AE6DBDDD241B701C1 /* HostHandshakeModels.swift in Sources */,
+				846453E9BC1E2C0F397A0A07 /* HostHandshakeService.swift in Sources */,
+				E3CFCC537C77EC8115007647 /* HostRuntimeController.swift in Sources */,
+				93C8300FAD10EE9F36F9ECE0 /* HostSessionStore.swift in Sources */,
+				782EC86CFA460C94A1B9B9B1 /* LitterHostApp.swift in Sources */,
+				6E518C068C0D84F5EB612B92 /* MenuBarContentView.swift in Sources */,
+				35AB802002EB3B8C541049F3 /* SettingsView.swift in Sources */,
+				D5068CD309B0866717773C6D /* TrustStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		81F04758C9FE1CAA488E0BFC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8A2A06BC99673894248EB170 /* HandshakeServiceTests.swift in Sources */,
+				173EBB4A50B3FD7B08FC4808 /* HostCodexSupervisorTests.swift in Sources */,
+				16A1FEBB376C55E27E779B68 /* TrustStoreTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		E5316F8309FCFEC3B02B183A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 30BC200B0828A0B7AB28C23A /* LitterHost */;
+			targetProxy = E22E5C09F7B1B3D2AB060FEB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0342C9CF415E9BA1E0D96A9E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.litter.LitterHostTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LitterHost.app/Contents/MacOS/LitterHost";
+			};
+			name = Release;
+		};
+		179388BF732D7AB5099837C4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sigkitten.litter.host;
+				PRODUCT_NAME = LitterHost;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		1F78403D3335F4894FA50D00 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		2A61F36547F941B274B91B92 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = targeted;
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		76618A8502FED9490594F316 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGNING_REQUIRED = NO;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.litter.LitterHostTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LitterHost.app/Contents/MacOS/LitterHost";
+			};
+			name = Debug;
+		};
+		9F99945297C7317234EC9FC5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sigkitten.litter.host;
+				PRODUCT_NAME = LitterHost;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3935F032185788A90FB7AD07 /* Build configuration list for PBXNativeTarget "LitterHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9F99945297C7317234EC9FC5 /* Debug */,
+				179388BF732D7AB5099837C4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4AA9210966948971BCD5EB58 /* Build configuration list for PBXNativeTarget "LitterHostTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				76618A8502FED9490594F316 /* Debug */,
+				0342C9CF415E9BA1E0D96A9E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C58FF85DDEB6D8E7DBCFF750 /* Build configuration list for PBXProject "LitterHost" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2A61F36547F941B274B91B92 /* Debug */,
+				1F78403D3335F4894FA50D00 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B33A36DBC5C826DEB894E438 /* Project object */;
+}

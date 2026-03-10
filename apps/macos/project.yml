@@ -1,0 +1,63 @@
+name: LitterHost
+options:
+  bundleIdPrefix: com.litter
+  deploymentTarget:
+    macOS: "15.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    SWIFT_STRICT_CONCURRENCY: targeted
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+
+targets:
+  LitterHost:
+    type: application
+    platform: macOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Sources/LitterHostApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sigkitten.litter.host
+        GENERATE_INFOPLIST_FILE: true
+        PRODUCT_NAME: LitterHost
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        INFOPLIST_KEY_LSUIElement: true
+        CODE_SIGN_STYLE: Automatic
+  LitterHostTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "15.0"
+    hostApplication: LitterHost
+    sources:
+      - path: Tests/LitterHostAppTests
+    dependencies:
+      - target: LitterHost
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: true
+        CODE_SIGNING_ALLOWED: false
+        CODE_SIGNING_REQUIRED: false
+
+schemes:
+  LitterHost:
+    build:
+      targets:
+        LitterHost: all
+    test:
+      config: Debug
+      targets:
+        - LitterHostTests
+    run:
+      config: Debug
+    archive:
+      config: Release
+    profile:
+      config: Release
+    analyze:
+      config: Debug
